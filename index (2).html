@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logic & Proof Grand Prix</title>
+<style>
+:root{--bg:#10131f;--panel:#1b2033;--ink:#fff;--mute:#9aa3c7;--yellow:#ffd23f;--green:#2ecc71;--red:#ff4d5e}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(circle at 20% 0,#26305a,var(--bg) 60%);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;color:#fff;background:#3b4570;padding:.55em 1em;font-weight:700}
+button:hover:not(:disabled){filter:brightness(1.2)}
+button:disabled{opacity:.35;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:#0b0e1a;border-bottom:5px solid var(--yellow)}
+header h1{margin:0;font-size:clamp(20px,2.6vw,36px);flex:1;letter-spacing:.5px;font-style:italic}
+header button{font-size:clamp(14px,1.5vw,20px)}
+.b-go{background:var(--green)}.b-warn{background:#e67e22}.b-red{background:var(--red)}
+main{flex:1;display:flex;flex-direction:column;min-height:0}
+#stage{flex:1;padding:14px 4vw;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:0;overflow:auto}
+.meta{font-size:clamp(18px,2.2vw,32px);color:var(--yellow);font-weight:800}
+.big{font-size:clamp(40px,8vw,120px);font-weight:900;margin:.15em 0;line-height:1.05}
+.q{font-size:clamp(24px,3.4vw,52px);font-weight:800;margin:.3em 0 .5em;max-width:1500px;line-height:1.2}
+.teams{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.teams button{font-size:clamp(20px,2.8vw,40px);padding:.6em 1.2em;box-shadow:0 6px 0 rgba(0,0,0,.35)}
+.teams button:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;max-width:1500px}
+.choices button{font-size:clamp(18px,2.6vw,40px);text-align:left;background:var(--panel);border:4px solid #3b4570;padding:.7em 1em;display:flex;gap:.6em;align-items:center}
+.choices button b{background:var(--yellow);color:#111;border-radius:50%;min-width:1.6em;height:1.6em;display:grid;place-items:center}
+.choices button.bad{background:#4a2330;border-color:var(--red);text-decoration:line-through;opacity:.6}
+.choices button.good{background:#14502f;border-color:var(--green);animation:pop .5s}
+.choices button.dim{opacity:.4}
+@keyframes pop{50%{transform:scale(1.04)}}
+.timer{width:min(900px,90%);height:22px;background:#0b0e1a;border-radius:12px;overflow:hidden;margin:6px 0}
+.timer i{display:block;height:100%;background:var(--green);transition:width .1s linear,background .3s}
+.tnum{font-size:clamp(26px,3.6vw,56px);font-weight:900}
+.expl{font-size:clamp(18px,2.2vw,32px);background:var(--panel);border-left:8px solid var(--green);padding:.6em 1em;margin-top:14px;max-width:1300px;text-align:left;border-radius:10px}
+.note{font-size:clamp(18px,2.2vw,32px);color:var(--mute);margin:6px 0}
+.count{font-size:clamp(140px,26vw,380px);font-weight:900;color:var(--yellow);line-height:1;animation:zoom 1s ease-out infinite}
+@keyframes zoom{0%{transform:scale(1.4);opacity:0}30%{opacity:1}100%{transform:scale(.8);opacity:.7}}
+/* track */
+#track{padding:8px 14px 12px;background:#0b0e1a;display:flex;flex-direction:column;gap:6px}
+.lane{display:flex;align-items:center;gap:10px;height:clamp(40px,7vh,64px)}
+.lane .nm{width:clamp(110px,14vw,230px);font-weight:900;font-size:clamp(14px,1.9vw,28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lane .nm small{color:var(--mute);margin-left:6px}
+.road{flex:1;height:100%;position:relative;border-radius:10px;background:#2a2f45 repeating-linear-gradient(90deg,transparent 0 calc(10% - 3px),rgba(255,255,255,.35) calc(10% - 3px) 10%);overflow:hidden}
+.road::after{content:"";position:absolute;right:0;top:0;bottom:0;width:3.2%;background:repeating-conic-gradient(#fff 0 25%,#111 0 50%) 0 0/16px 16px}
+.racer{position:absolute;top:50%;left:calc((100% - 90px) * var(--p));transform:translateY(-50%);transition:left 1.1s cubic-bezier(.3,1.3,.5,1);font-size:clamp(28px,5vh,46px);white-space:nowrap;filter:drop-shadow(0 3px 2px #000)}
+.racer span{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);margin-right:4px;border:2px solid #fff}
+.racer .car{display:inline-block;transform:scaleX(-1)}
+.lane.turn .nm{color:var(--yellow)}
+/* screens */
+.screen{position:fixed;inset:0;background:radial-gradient(circle at 50% 0,#2c3a74,var(--bg));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3vh 5vw;z-index:10;text-align:center;overflow:auto}
+.screen h2{font-size:clamp(30px,5vw,72px);margin:0 0 .3em;color:var(--yellow)}
+.screen ol{text-align:left;font-size:clamp(18px,2.5vw,36px);line-height:1.35;max-width:1300px;margin:0 0 1em;padding-left:1.4em}
+.screen ol li{margin:.2em 0}
+.cta{font-size:clamp(22px,3vw,44px);background:var(--green);padding:.5em 1.6em}
+.pick{display:flex;gap:10px;margin:8px 0 18px}
+.pick button{font-size:clamp(20px,3vw,40px);width:2em;height:2em;padding:0}
+.pick button.on{background:var(--yellow);color:#111}
+.inputs{display:flex;flex-direction:column;gap:10px;width:min(600px,92%);margin-bottom:20px}
+.inputs label{display:flex;align-items:center;gap:12px}
+.inputs i{width:34px;height:34px;border-radius:50%;flex:none;border:3px solid #fff}
+.inputs input{flex:1;font:inherit;font-size:clamp(18px,2.4vw,32px);padding:.35em .6em;border-radius:12px;border:3px solid #3b4570;background:#0b0e1a;color:#fff}
+#cv{position:fixed;inset:0;pointer-events:none;z-index:30}
+.hidden{display:none!important}
+.trophy{font-size:clamp(80px,16vw,220px);animation:pop 1s infinite}
+@media (max-width:700px){.choices{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.racer{transition:none}.count,.trophy{animation:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏁 Logic &amp; Proof Grand Prix</h1>
+  <button id="bStart" class="b-go">Start</button>
+  <button id="bNext" disabled>Next Question</button>
+  <button id="bPause" disabled>Pause</button>
+  <button id="bReveal" class="b-warn" disabled>Reveal Answer</button>
+  <button id="bMute" title="Sound on/off">🔊</button>
+  <button id="bRestart" class="b-red">Restart</button>
+</header>
+<main>
+  <section id="stage"></section>
+  <section id="track"></section>
+</main>
+
+<!-- SETUP -->
+<div id="setup" class="screen">
+  <h2>🏎️ Logic &amp; Proof Racing Quiz</h2>
+  <div style="font-size:clamp(18px,2.4vw,34px)">How many teams?</div>
+  <div class="pick" id="pick"></div>
+  <div class="inputs" id="inputs"></div>
+  <button class="cta" id="toHow">Start Game</button>
+</div>
+
+<!-- HOW TO PLAY -->
+<div id="how" class="screen hidden">
+  <h2>How to Play</h2>
+  <ol>
+    <li>Listen to your team number and wait for "Raise your hand!"</li>
+    <li>The first team to raise a hand gets picked by the host.</li>
+    <li>After the 3-second countdown, the question and choices appear.</li>
+    <li>You have 20 seconds to answer.</li>
+    <li>A correct answer moves your car 1 step, or 2 steps for a hard question.</li>
+    <li>If your answer is wrong or time runs out, another team can try (no timer for them).</li>
+    <li>The first team to reach 10 steps wins.</li>
+  </ol>
+  <button class="cta" id="cont">Continue</button>
+</div>
+
+<!-- WINNER -->
+<div id="win" class="screen hidden">
+  <div class="trophy">🏆</div>
+  <h2 id="winTxt"></h2>
+  <div class="note" id="winSub"></div>
+  <button class="cta" id="again">Play Again</button>
+</div>
+
+<!-- PAUSE -->
+<div id="pauseScr" class="screen hidden" style="background:rgba(10,12,25,.9)">
+  <h2>⏸ Paused</h2>
+  <button class="cta" id="resume">Resume</button>
+</div>
+<canvas id="cv"></canvas>
+
+<script>
+/* =====================================================================
+   QUESTION LIST  (edit here!)
+   Format: [difficulty, topic, "question", [choices], "explanation"]
+   difficulty: "easy" | "medium" | "hard"   (hard = 2 steps)
+   RULE: the FIRST choice is always the CORRECT one. The game shuffles
+   the choices automatically, so students never see it in first place.
+   Keep exactly 4 choices per question.
+   ===================================================================== */
+const QUESTIONS = [
+/* ---------- EASY (10) ---------- */
+["easy","Structure","What is an axiom?",
+ ["A statement we accept as true without proof","A statement that must be proved","A new word with a meaning","A statement that is false"],
+ "An axiom is a starting rule we accept without proof. Everything else is built from axioms."],
+["easy","Structure","What is a theorem?",
+ ["A statement that has been proved","A statement we accept without proof","A guess nobody has checked","The meaning of a word"],
+ "A theorem is a statement that has been proved true using logic."],
+["easy","Structure","What does a definition do?",
+ ["It tells the exact meaning of a term","It proves a big result","It gives a false example","It is a guess"],
+ "A definition says exactly what a word or term means, so everyone uses it the same way."],
+["easy","Structure","What is a lemma?",
+ ["A small helper result used to prove a bigger theorem","The final answer of a proof","A statement that is always false","A rule accepted without proof"],
+ "A lemma is a smaller theorem that helps us prove a bigger one."],
+["easy","Structure","Which one is a definition of an even number?",
+ ["An even number is an integer that can be written as 2k","The sum of two even numbers is even","2 is an even number","Every integer is even or odd"],
+ "'An even number is an integer that can be written as 2k' tells us what 'even' means. The others are a theorem, an example and a fact."],
+["easy","Direct","In a direct proof of \"If P, then Q\", what do we assume at the start?",
+ ["P is true","Q is false","P is false","Not Q and not P"],
+ "In a direct proof, we assume P is true and then show that Q must be true."],
+["easy","Contrapositive","What is the contrapositive of \"If P, then Q\"?",
+ ["If not Q, then not P","If Q, then P","If not P, then not Q","P and not Q"],
+ "The contrapositive flips the statement and negates both parts: if not Q, then not P."],
+["easy","Contradiction","In a proof by contradiction, what do we assume at the start?",
+ ["The statement we want to prove is false","The statement is true","Nothing at all","The base case"],
+ "We assume the statement is false and then look for something impossible."],
+["easy","Induction","In mathematical induction, what is the first step called?",
+ ["The base case","The inductive step","The contradiction","The lemma"],
+ "We start with the base case, usually n = 1 or n = 0."],
+["easy","Structure","What is a proof?",
+ ["A logical argument that shows a statement is always true","A list of a few examples","A lucky guess","A picture of the problem"],
+ "A proof uses logic to show a statement is true in every case, not just in some examples."],
+/* ---------- MEDIUM (15) ---------- */
+["medium","Contrapositive","What is the contrapositive of \"If a number is even, then its square is even\"?",
+ ["If the square is not even, then the number is not even","If the square is even, then the number is even","If a number is not even, then its square is not even","A number is even and its square is not even"],
+ "Contrapositive: swap the parts and negate both. 'If not Q, then not P'."],
+["medium","Contrapositive","Which statement is always logically equivalent to \"If P, then Q\"?",
+ ["If not Q, then not P","If Q, then P","If not P, then not Q","P and not Q"],
+ "A statement and its contrapositive are always true or false together. The converse and inverse are not."],
+["medium","Induction","In an induction proof, what is the inductive hypothesis?",
+ ["We assume the statement is true for n = k","We prove the statement for n = 1","We prove the statement for all n at once","We assume the statement is false"],
+ "The inductive hypothesis says: assume P(k) is true for some k. Then we use it in the inductive step."],
+["medium","Direct","To prove directly: \"If n is even, then n + 1 is odd.\" Which first line is correct?",
+ ["Let n = 2k for some integer k","Let n = 2k + 1 for some integer k","Assume n + 1 is even","Assume n is odd"],
+ "Direct proof: assume n is even, so n = 2k. Then n + 1 = 2k + 1, which is odd."],
+["medium","Structure","Why is checking a few examples NOT a proof?",
+ ["Examples do not cover every possible case","Examples are always wrong","Proofs may never use numbers","Examples are too easy"],
+ "A statement can work for many examples and still fail for one case. A proof must cover all cases."],
+["medium","Structure","What is the main difference between an axiom and a theorem?",
+ ["An axiom is assumed; a theorem is proved","An axiom is proved; a theorem is assumed","An axiom is false; a theorem is true","There is no difference"],
+ "Axioms are our starting assumptions. Theorems are proved from them."],
+["medium","Contradiction","To prove that √2 is irrational by contradiction, what do we assume?",
+ ["√2 is rational","√2 is irrational","√2 is an integer","√2 is negative"],
+ "The opposite of 'irrational' is 'rational'. We assume √2 = p/q and look for an impossibility."],
+["medium","Induction","Why do we need the base case in induction?",
+ ["It starts the chain, like the first domino","It is the last step of the proof","It replaces the inductive step","It proves the statement is false"],
+ "The inductive step only says 'if one is true, the next is true'. The base case gives the first true one."],
+["medium","Structure","Which sentence is a definition of a prime number?",
+ ["An integer greater than 1 whose only positive divisors are 1 and itself","There are infinitely many prime numbers","2 is the only even prime","The product of two primes is not prime"],
+ "Only the first sentence tells us what 'prime' means. The others are theorems."],
+["medium","Contradiction","To prove \"There is no largest integer\" by contradiction, what do we assume?",
+ ["There is a largest integer","Every integer is the largest","There are two largest integers","All integers are positive"],
+ "The opposite of 'there is no largest integer' is 'there is a largest integer'. Then n + 1 is bigger: impossible."],
+["medium","Contrapositive","Prove: \"If n² is odd, then n is odd.\" Which method is easiest?",
+ ["Contrapositive: show if n is even, then n² is even","Check n = 1, 3, 5","Induction on n","Guess and test"],
+ "The contrapositive starts with n = 2k, which is easy to work with: n² = 4k² = 2(2k²) is even."],
+["medium","Induction","What must the inductive step show?",
+ ["If the statement is true for k, then it is true for k + 1","The statement is true for k = 1","The statement is false for some k","The statement is true for k − 1 only"],
+ "The inductive step proves: P(k) implies P(k + 1)."],
+["medium","Contradiction","When does a proof by contradiction end?",
+ ["When we reach something impossible","When we find one true example","When we reach n + 1","When we prove the converse"],
+ "We stop when we find an impossibility, like a statement that is both true and false. So our assumption was wrong."],
+["medium","Contrapositive","What is the converse of \"If it rains, then the ground is wet\"?",
+ ["If the ground is wet, then it rains","If it does not rain, then the ground is not wet","If the ground is not wet, then it does not rain","It rains and the ground is dry"],
+ "The converse swaps P and Q. It is not always equivalent to the original statement."],
+["medium","Direct","Let a = 2m + 1 and b = 2n + 1 (two odd numbers). What is a + b?",
+ ["2(m + n + 1), which is even","2(m + n) + 1, which is odd","2mn + 1, which is odd","m + n + 1, which is odd"],
+ "a + b = 2m + 2n + 2 = 2(m + n + 1). So the sum of two odd integers is even."],
+/* ---------- HARD (5) ---------- */
+["hard","Induction","In an induction proof of 1 + 2 + … + n = n(n+1)/2, we know 1 + … + k = k(k+1)/2. What is 1 + … + k + (k+1)?",
+ ["(k+1)(k+2)/2","k(k+2)/2","(k+1)²/2","k(k+1)(k+2)/2"],
+ "k(k+1)/2 + (k+1) = (k+1)(k/2 + 1) = (k+1)(k+2)/2. This is the formula with n = k + 1."],
+["hard","Induction","In an induction proof, the inductive step is correct but there is NO base case. What can we say?",
+ ["We cannot conclude the statement is true","The statement is true for all n","The statement is false for all n","The statement is true only for n = 0"],
+ "Without a base case, the chain never starts. A statement can pass the inductive step and still be false."],
+["hard","Contradiction","To prove \"Every prime greater than 2 is odd\" by contradiction, what do we assume?",
+ ["Some prime greater than 2 is even","Every prime greater than 2 is even","Some prime greater than 2 is odd","2 is not prime"],
+ "The opposite of 'every is odd' is 'at least one is not odd'. That even prime would be divisible by 2, so not prime: impossible."],
+["hard","Contrapositive","What is the contrapositive of \"If x > 0 and y > 0, then xy > 0\"?",
+ ["If xy ≤ 0, then x ≤ 0 or y ≤ 0","If xy ≤ 0, then x ≤ 0 and y ≤ 0","If xy > 0, then x > 0 and y > 0","If x ≤ 0 or y ≤ 0, then xy ≤ 0"],
+ "Negate Q and P. Not (x > 0 and y > 0) becomes 'x ≤ 0 or y ≤ 0' (De Morgan's law)."],
+["hard","Contradiction","In the proof that √2 is irrational, we write √2 = p/q in lowest terms. What is the contradiction?",
+ ["p and q are both even, but the fraction was in lowest terms","p and q are both odd","q is zero","p is negative"],
+ "From p² = 2q² we get p even, then q even. A fraction in lowest terms cannot have both even: impossible."]
+];
+/* ===================== END OF QUESTION LIST ===================== */
+
+const COLORS=["#ff4d5e","#3da5ff","#2ecc71","#ffb020","#b66dff"];
+const WIN_STEPS=10, TIME=20;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- sound ---------- */
+let AC=null,muted=false;
+function tone(f,d=.15,type="sine",v=.2,delay=0){
+  if(muted)return;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();
+  o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}
+}
+const sfx={
+  pick:()=>{tone(660,.1,"square",.12);tone(880,.12,"square",.12,.08)},
+  count:()=>tone(520,.25,"square",.15),
+  go:()=>{tone(880,.4,"square",.18)},
+  tick:()=>tone(1000,.05,"square",.08),
+  good:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.2,"triangle",.22,i*.1)),
+  bad:()=>{tone(220,.25,"sawtooth",.18);tone(150,.4,"sawtooth",.18,.2)},
+  zoom:()=>{for(let i=0;i<8;i++)tone(200+i*60,.12,"sawtooth",.06,i*.06)},
+  win:()=>[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.25,"triangle",.25,i*.15))
+};
+
+/* ---------- state ---------- */
+let G=null, nTeams=3, names=["Team 1","Team 2","Team 3","Team 4","Team 5"];
+let timerId=null, countId=null;
+
+function newGame(){
+  G={teams:[],pool:shuffle(QUESTIONS.map((_,i)=>i)),qn:0,q:null,choices:[],tried:[],cur:-1,
+     phase:"idle",left:TIME,deadline:0,paused:false,winner:-1,tb:null,wrong:[],msg:"",count:3,last:null};
+  for(let i=0;i<nTeams;i++)G.teams.push({name:names[i].trim()||"Team "+(i+1),color:COLORS[i],pos:0});
+  buildTrack();render();syncButtons();
+}
+
+function buildTrack(){
+  $("track").innerHTML=G.teams.map((t,i)=>`<div class="lane" id="lane${i}">
+    <div class="nm" style="color:${t.color}">${esc(t.name)}<small id="sc${i}">0/${WIN_STEPS}</small></div>
+    <div class="road"><div class="racer" id="r${i}" style="--p:0;--c:${t.color}"><span></span><b class="car">🏎️</b></div></div></div>`).join("");
+}
+function moveRacers(){
+  G.teams.forEach((t,i)=>{$("r"+i).style.setProperty("--p",t.pos/WIN_STEPS);$("sc"+i).textContent=t.pos+"/"+WIN_STEPS;
+    $("lane"+i).classList.toggle("turn",i===G.cur&&(G.phase==="ask"||G.phase==="count"))});
+}
+
+/* ---------- round flow ---------- */
+function eligible(){
+  return G.teams.map((t,i)=>i).filter(i=>!G.tried.includes(i)&&(!G.tb||G.tb.includes(i)));
+}
+function startGameFlow(){ $("how").classList.add("hidden"); nextQuestion(true); }
+
+function nextQuestion(first){
+  clearTimers();
+  if(G.winner>=0){return showWinner()}
+  if(!G.tb && G.pool.length===0){
+    const max=Math.max(...G.teams.map(t=>t.pos));
+    const lead=G.teams.map((t,i)=>i).filter(i=>G.teams[i].pos===max);
+    if(lead.length===1){G.winner=lead[0];return showWinner(true)}
+    G.tb=lead;G.pool=shuffle(QUESTIONS.map((_,i)=>i));
+  }
+  if(G.tb&&G.pool.length===0)G.pool=shuffle(QUESTIONS.map((_,i)=>i));
+  const idx=G.pool.shift(); const Q=QUESTIONS[idx];
+  G.q=Q;G.qn++;G.tried=[];G.cur=-1;G.wrong=[];G.msg="";G.last=null;
+  // shuffle choices, remember correct (original index 0)
+  G.choices=shuffle([0,1,2,3]); G.phase="hand"; render();syncButtons();moveRacers();
+}
+
+function pickTeam(i){
+  if(G.phase!=="hand"&&G.phase!=="hand2")return;
+  G.cur=i;G.phase="count";G.count=3;G.paused=false;sfx.pick();render();syncButtons();moveRacers();
+  sfx.count();
+  countId=setInterval(()=>{
+    if(G.paused)return;
+    G.count--;
+    if(G.count>0){sfx.count();render()}
+    else{clearInterval(countId);countId=null;sfx.go();beginAsk()}
+  },1000);
+}
+function beginAsk(){
+  G.phase="ask";G.left=TIME;G.deadline=Date.now()+TIME*1000;render();syncButtons();moveRacers();
+  if(G.tried.length>0)return; // steal attempt: no timer
+  let lastSec=TIME;
+  timerId=setInterval(()=>{
+    if(G.paused)return;
+    G.left=Math.max(0,(G.deadline-Date.now())/1000);
+    updateTimer();
+    const s=Math.ceil(G.left); if(s<=5&&s!==lastSec&&s>0)sfx.tick(); lastSec=s;
+    if(G.left<=0){clearInterval(timerId);timerId=null;fail("⏰ Time is up!")}
+  },100);
+}
+function updateTimer(){
+  const b=$("tbar"),n=$("tnum"); if(!b)return;
+  b.style.width=(G.left/TIME*100)+"%";b.style.background=G.left<=10?"var(--red)":G.left<=20?"var(--yellow)":"var(--green)";
+  n.textContent=Math.ceil(G.left)+" s";
+}
+function answer(ci){
+  if(G.phase!=="ask"||G.paused)return;
+  clearInterval(timerId);timerId=null;
+  const correct=G.choices[ci]===0;
+  if(correct){
+    const t=G.teams[G.cur];
+    const steps=G.tb?1:(G.q[0]==="hard"?2:1);
+    t.pos=Math.min(WIN_STEPS,t.pos+steps);
+    G.msg=`✅ ${t.name} is correct! +${steps} step${steps>1?"s":""}`;
+    sfx.good();sfx.zoom();
+    if(G.tb){G.winner=G.cur}else if(t.pos>=WIN_STEPS){G.winner=G.cur}
+    G.last=ci;reveal();moveRacers();
+  }else{
+    G.wrong.push(ci);fail("❌ Not correct!");
+  }
+}
+function fail(msg){
+  sfx.bad();G.tried.push(G.cur);
+  G.msg=msg+" "+esc(G.teams[G.cur].name)+" cannot try again.";
+  G.cur=-1;
+  if(eligible().length===0){G.msg+=" All teams have tried.";reveal()}
+  else{G.phase="hand2";render();syncButtons();moveRacers()}
+}
+function reveal(){
+  clearTimers();G.phase="reveal";G.cur=G.cur;render();syncButtons();moveRacers();
+}
+function clearTimers(){clearInterval(timerId);clearInterval(countId);timerId=countId=null}
+
+function revealAnswer(){
+  if(G.phase==="ask"||G.phase==="hand2"||G.phase==="hand"){
+    if(!G.msg||G.phase==="ask")G.msg=(G.phase==="ask"?"Answer revealed by host.":G.msg);
+    G.cur=-1;reveal();
+  }
+}
+function togglePause(){
+  if(G.phase!=="ask"&&G.phase!=="count")return;
+  G.paused=!G.paused;
+  if(G.paused){G.left=Math.max(0,(G.deadline-Date.now())/1000);$("pauseScr").classList.remove("hidden")}
+  else{G.deadline=Date.now()+G.left*1000;$("pauseScr").classList.add("hidden")}
+  $("bPause").textContent=G.paused?"Resume":"Pause";
+}
+
+/* ---------- rendering ---------- */
+const L="ABCD";
+function choicesHTML(mode){
+  return `<div class="choices">`+G.choices.map((orig,ci)=>{
+    let cls="",dis="";
+    if(mode==="ask"){ if(G.wrong.includes(ci))cls="bad"; dis=G.wrong.includes(ci)?"disabled":"" }
+    else if(mode==="wait"){ cls=G.wrong.includes(ci)?"bad":"dim"; dis="disabled" }
+    else if(mode==="reveal"){ cls=orig===0?"good":(G.wrong.includes(ci)?"bad":"dim"); dis="disabled" }
+    return `<button class="${cls}" ${dis} data-c="${ci}"><b>${L[ci]}</b><span>${esc(G.q[3][orig])}</span></button>`}).join("")+`</div>`;
+}
+function teamButtons(){
+  return `<div class="teams">`+eligible().map(i=>`<button data-t="${i}" style="background:${G.teams[i].color};color:#111">🙋 ${esc(G.teams[i].name)}</button>`).join("")+`</div>`;
+}
+function render(){
+  const s=$("stage"); if(!G||G.phase==="idle"){s.innerHTML="";return}
+  const diff=G.q[0], stepTxt=G.tb?"Tiebreaker · 1 step":(diff==="hard"?"Hard · 2 steps":diff[0].toUpperCase()+diff.slice(1)+" · 1 step");
+  const head=`<div class="meta">${G.tb?"⚔️ Tiebreaker":"Question "+G.qn+" of "+QUESTIONS.length} · ${stepTxt}</div>`;
+  if(G.phase==="hand"){
+    s.innerHTML=head+`<div class="big">🙋 Raise your hand!</div><div class="note">Host: click the team that raised first.</div>`+teamButtons();
+  }else if(G.phase==="count"){
+    const t=G.teams[G.cur];
+    s.innerHTML=head+`<div class="note" style="color:${t.color};font-weight:900">${esc(t.name)}, get ready!</div><div class="count" id="cnt">${G.count}</div>`;
+  }else if(G.phase==="ask"){
+    const t=G.teams[G.cur];
+    s.innerHTML=head+`<div class="note" style="color:${t.color};font-weight:900">${esc(t.name)} is answering — host clicks their choice</div>
+      <div class="q">${esc(G.q[2])}</div>${choicesHTML("ask")}
+      ${G.tried.length===0?'<div class="timer"><i id="tbar"></i></div><div class="tnum" id="tnum"></div>':'<div class="note">No timer for this try</div>'}`;
+    updateTimer();
+  }else if(G.phase==="hand2"){
+    s.innerHTML=head+`<div class="note" style="color:var(--yellow)">${G.msg}</div>
+      <div class="q">${esc(G.q[2])}</div>${choicesHTML("wait")}
+      <div class="note">🙋 Another team can try! Click the next team that raised their hand.</div>`+teamButtons();
+  }else if(G.phase==="reveal"){
+    s.innerHTML=head+(G.msg?`<div class="note" style="color:var(--yellow)">${G.msg}</div>`:"")+
+      `<div class="q">${esc(G.q[2])}</div>${choicesHTML("reveal")}
+      <div class="expl"><b>Answer: ${L[G.choices.indexOf(0)]}.</b> ${esc(G.q[4])}</div>`;
+  }
+  s.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>pickTeam(+b.dataset.t));
+  s.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>answer(+b.dataset.c));
+}
+function syncButtons(){
+  const p=G?G.phase:"idle";
+  $("bNext").disabled=p!=="reveal";
+  $("bNext").textContent=(G&&G.winner>=0&&p==="reveal")?"🏆 See Winner":"Next Question";
+  $("bPause").disabled=!(p==="ask"||p==="count");
+  $("bPause").textContent=G&&G.paused?"Resume":"Pause";
+  $("bReveal").disabled=!(p==="ask"||p==="hand2");
+  $("bStart").disabled=p!=="idle";
+}
+
+/* ---------- winner ---------- */
+function showWinner(byPos){
+  const t=G.teams[G.winner];
+  $("winTxt").innerHTML=`<span style="color:${t.color}">${esc(t.name)}</span> wins!`;
+  $("winSub").textContent=G.tb?"Won the tiebreaker!":(byPos?"Questions are finished. This team is furthest ahead!":"Crossed the finish line first!");
+  $("win").classList.remove("hidden");sfx.win();confetti();
+}
+let parts=[],raf=0;
+function confetti(){
+  const c=$("cv"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;
+  parts=Array.from({length:220},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height,vx:(Math.random()-.5)*4,vy:2+Math.random()*5,r:5+Math.random()*8,c:COLORS[Math.random()*5|0],a:Math.random()*6}));
+  cancelAnimationFrame(raf);
+  (function f(){
+    x.clearRect(0,0,c.width,c.height);
+    parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.a+=.1;if(p.y>c.height)p.y=-10;
+      x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r,-p.r/2,p.r*2,p.r);x.restore()});
+    if($("win").classList.contains("hidden")){x.clearRect(0,0,c.width,c.height);return}
+    raf=requestAnimationFrame(f);
+  })();
+}
+
+/* ---------- setup screen ---------- */
+function buildSetup(){
+  $("pick").innerHTML=[2,3,4,5].map(n=>`<button class="${n===nTeams?"on":""}" data-n="${n}">${n}</button>`).join("");
+  $("pick").querySelectorAll("button").forEach(b=>b.onclick=()=>{saveNames();nTeams=+b.dataset.n;buildSetup()});
+  $("inputs").innerHTML=Array.from({length:nTeams},(_,i)=>`<label><i style="background:${COLORS[i]}"></i><input maxlength="18" value="${esc(names[i])}" data-i="${i}" aria-label="Team ${i+1} name"></label>`).join("");
+}
+function saveNames(){document.querySelectorAll("#inputs input").forEach(i=>names[+i.dataset.i]=i.value)}
+
+$("toHow").onclick=()=>{saveNames();newGame();$("setup").classList.add("hidden");$("how").classList.remove("hidden")};
+$("cont").onclick=()=>{$("how").classList.add("hidden");$("bStart").disabled=false;$("bStart").click()};
+$("bStart").onclick=()=>{if(G&&G.phase==="idle"){$("bStart").disabled=true;nextQuestion(true)}};
+$("bNext").onclick=()=>nextQuestion();
+$("bPause").onclick=togglePause;
+$("resume").onclick=togglePause;
+$("bReveal").onclick=revealAnswer;
+$("bMute").onclick=()=>{muted=!muted;$("bMute").textContent=muted?"🔇":"🔊"};
+function restart(){
+  if(G&&G.phase!=="idle"&&!confirm("Restart the whole game?"))return;
+  clearTimers();$("win").classList.add("hidden");$("pauseScr").classList.add("hidden");$("how").classList.add("hidden");
+  $("stage").innerHTML="";$("track").innerHTML="";G=null;buildSetup();$("setup").classList.remove("hidden");
+  $("bNext").disabled=$("bPause").disabled=$("bReveal").disabled=true;$("bStart").disabled=true;
+}
+$("bRestart").onclick=restart;
+$("again").onclick=()=>{G.phase="idle";restart()};
+
+buildSetup();$("bStart").disabled=true;
+</script>
+</body>
+</html>
